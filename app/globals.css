@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body {
+  font-family: "Manrope Variable", sans-serif;
+  color: #112f37;
+  background:
+    radial-gradient(ellipse at 8% 8%, #c6f4e8, transparent 56%),
+    radial-gradient(ellipse at 96% 95%, #cbe7fc, transparent 60%), #f6fbfb;
+}
+h1 {
+  @apply text-[clamp(1.65rem,7vw,2rem)] font-extrabold tracking-tight;
+}
+.field {
+  position: relative;
+}
+.field input,
+.field textarea {
+  @apply block w-full rounded-xl border border-slate-300 bg-white py-4 pl-11 pr-4 font-medium outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-50;
+}
+.field input[type="tel"] {
+  padding-left: 94px;
+}
+.field label {
+  @apply pointer-events-none absolute left-10 top-[17px] bg-white px-1 text-[15px] font-medium text-slate-500 transition-all;
+}
+.field input[type="tel"]:placeholder-shown:not(:focus) + label {
+  left: 90px;
+}
+.field :is(input, textarea):is(:focus, :not(:placeholder-shown)) + label {
+  @apply -top-2 left-4 text-xs font-bold text-teal-700;
+}
+.field [aria-invalid="true"] {
+  border-color: #dc2626;
+}
+.action {
+  @apply flex w-full items-center justify-center gap-3 rounded-xl bg-teal-700 py-4 font-bold text-white shadow-lg shadow-teal-700/15 transition hover:bg-teal-800 active:scale-[.99];
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pop {
+    animation: pop 0.45s ease-out;
+  }
+  @keyframes pop {
+    0% {
+      transform: scale(0.4);
+    }
+    65% {
+      transform: scale(1.15);
+    }
+  }
+}
