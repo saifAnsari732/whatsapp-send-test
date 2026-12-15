@@ -161,12 +161,38 @@ test("direct form sends to submitted number and checks delivery", async (t) => {
       name: "Test User",
       to: input.phone,
       type: "template",
-      template: { name: "hello_world", language: "en_US" },
+      template: { name: "lead_test", language: "en_US", params: ["Test User"] },
     },
   ]);
   assert.equal((await submit()).status, 429);
   state = "failed";
   assert.equal((await submit({ phone: "9876543213" })).status, 502);
+});
+test("lead_test maps each submitted name to both the contact and {{1}}", async (t) => {
+  process.env.NEXT_PUBLIC_REQUIRE_OTP = "false";
+  process.env.ADMIN_WHATSAPP_NUMBER = "";
+  const messages: unknown[] = [];
+  t.mock.method(global, "fetch", async (_url: URL, init: RequestInit) => {
+    messages.push(JSON.parse(String(init.body)));
+    return Response.json(
+      { data: { message_id: "abc", status: "delivered" } },
+      { status: 201 },
+    );
+  });
+  for (const [setting, phone, value, name] of [
+    ["hello_world", "9876543216", "  Asha   Singh ", "Asha Singh"],
+    ["lead_test", "9876543217", "राहुल शर्मा", "राहुल शर्मा"],
+  ]) {
+    process.env.WELCOME_TEMPLATE = setting;
+    assert.equal((await submit({ phone, name: value })).status, 200);
+    assert.deepEqual(messages.shift(), {
+      to: "+91" + phone,
+      name,
+      type: "template",
+      template: { name: "lead_test", language: "en_US", params: [name] },
+    });
+  }
+  assert.equal(messages.length, 0);
 });
 test("direct form distinguishes forbidden, outage and flat sent receipt", async (t) => {
   process.env.NEXT_PUBLIC_REQUIRE_OTP = "false";

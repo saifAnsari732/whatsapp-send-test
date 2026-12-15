@@ -4,13 +4,13 @@ Use Node 24 and run `npm ci`, then `npm run dev`. Open http://localhost:3000. Ru
 
 ## Vercel deployment
 
-Import the GitHub repository in Vercel with the Next.js preset and the repository root. Set TECHMINE_API_KEY as a sensitive production environment variable, then deploy. The Techmine URL, hello_world and en_US are defaults. Keep NEXT_PUBLIC_REQUIRE_OTP unset. Set ADMIN_WHATSAPP_NUMBER only after configuring an approved admin template. Memory-based quotas apply per function instance. Configure shared rate limiting before opening to public traffic.
+Import the GitHub repository in Vercel with the Next.js preset and the repository root. Set TECHMINE_API_KEY as a sensitive production environment variable, then deploy. The Techmine URL, lead_test and en_US are defaults. Keep NEXT_PUBLIC_REQUIRE_OTP unset. Set ADMIN_WHATSAPP_NUMBER only after configuring an approved admin template. Memory-based quotas apply per function instance. Configure shared rate limiting before opening to public traffic.
 
 ## Configuration
 
 Use the included blank .env.local in the project root or copy .env.example. Supply a fresh TECHMINE_API_KEY and optionally the actual ADMIN_WHATSAPP_NUMBER (91 followed by ten digits). Restart after edits. On hosting platforms set these values as server secrets. Only NEXT_PUBLIC_APP_NAME is public.
 
-The form sends the hello_world template (en_US, automatic routing, no parameters) to the entered phone on submit without OTP. Admin notifications are optional and run only when configured. The success card distinguishes sent from confirmed delivery. The documented status lookup returned 404 during testing. Check Techmine CRM for final delivery. Set NEXT_PUBLIC_REQUIRE_OTP=true before building only to opt into the legacy verification flow with admin alerts.
+The form sends the lead_test template (en_US, automatic routing, one name parameter) to the entered phone on submit without OTP. Admin notifications are optional and run only when configured. The success card distinguishes sent from confirmed delivery. The documented status lookup returned 404 during testing. Check Techmine CRM for final delivery. Set NEXT_PUBLIC_REQUIRE_OTP=true before building only to opt into the legacy verification flow with admin alerts.
 
 For Techmine admin alerts, the default assumes the same cloud template envelope and sent response as the OTP endpoint. Confirm this with Techmine. Create and approve a separate template named lead_alert or set ADMIN_TEMPLATE and ADMIN_LANGUAGE to the approved values. Use four body variables in this order.
 
@@ -44,7 +44,7 @@ Use the raw key without Basic and match the approved four-variable template. ADM
 
 A failed welcome request shows an error. Successful sends have a one-minute cooldown per number.
 
-Submitting a form or receiving an OTP does not open the WhatsApp customer service window. For new contacts use an approved zero-variable greeting with WELCOME_TEMPLATE and WELCOME_LANGUAGE. Leave WELCOME_TEMPLATE empty for free-form text within 24 hours of an incoming WhatsApp message. See [WhatsApp policy](https://business.whatsapp.com/policy).
+Submitting a form or receiving an OTP does not open the WhatsApp customer service window. Set WELCOME_TEMPLATE=lead_test and WELCOME_LANGUAGE=en_US. The validated Full name goes into both the CRM contact name and template.params[0], which fills {{1}} in the greeting. The previous hello_world setting also selects lead_test after this update. Other custom templates still receive zero parameters. Leave WELCOME_TEMPLATE empty for free-form text within 24 hours of an incoming WhatsApp message. See [WhatsApp policy](https://business.whatsapp.com/policy).
 
 ## Operations
 

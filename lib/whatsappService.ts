@@ -192,7 +192,6 @@ export async function delivery(receipt: unknown) {
   }
   return "sent";
 }
-// Set an approved zero-variable template for business-initiated greetings.
 export function sendWelcome({ name, phone }: Lead) {
   if (env.WELCOME_TEMPLATE === "")
     return post("techmine", {
@@ -201,13 +200,21 @@ export function sendWelcome({ name, phone }: Lead) {
       type: "text",
       text: "Welcome!",
     });
+  // Migrate the original sample template even on deployments with the old setting.
+  const configuredTemplate = env.WELCOME_TEMPLATE?.trim();
+  const template =
+    !configuredTemplate || configuredTemplate === "hello_world"
+      ? "lead_test"
+      : configuredTemplate;
   return post("techmine", {
     to: e164(phone),
     name,
     type: "template",
     template: {
-      name: env.WELCOME_TEMPLATE?.trim() || "hello_world",
+      name: template,
       language: env.WELCOME_LANGUAGE?.trim() || "en_US",
+      // Techmine uses params[0] for {{1}}. Contact metadata alone won't fill it.
+      ...(template === "lead_test" ? { params: [name] } : {}),
     },
   });
 }
