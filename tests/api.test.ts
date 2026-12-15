@@ -168,3 +168,29 @@ test("direct form sends to submitted number and checks delivery", async (t) => {
   state = "failed";
   assert.equal((await submit({ phone: "9876543213" })).status, 502);
 });
+test("direct form distinguishes forbidden, outage and flat sent receipt", async (t) => {
+  process.env.NEXT_PUBLIC_REQUIRE_OTP = "false";
+  process.env.ADMIN_WHATSAPP_NUMBER = "";
+  let status = 403;
+  t.mock.method(global, "fetch", async () =>
+    Response.json(
+      status === 201
+        ? { message_id: "abc", status: "delivered" }
+        : { error: "secret details" },
+      { status },
+    ),
+  );
+  for (const s of [403, 502]) {
+    status = s;
+    const result = await submit({ phone: "9876543215" });
+    const body = await result.json();
+    assert.equal(result.ok, false);
+    assert.ok(body.error.includes(String(s)));
+    assert.ok(!body.error.includes("secret"));
+  }
+  status = 201;
+  assert.equal(
+    (await (await submit({ phone: "9876543215" })).json()).delivery,
+    "delivered",
+  );
+});

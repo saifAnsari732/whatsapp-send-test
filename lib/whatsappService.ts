@@ -22,9 +22,13 @@ async function post(
 ): Promise<Result> {
   try {
     const tech = provider === "techmine";
-    const key = (tech ? env.TECHMINE_API_KEY : env.THIRD_PARTY_API_KEY)!;
+    const key = (tech ? env.TECHMINE_API_KEY : env.THIRD_PARTY_API_KEY)
+      ?.trim()
+      .replace(/^Bearer\s+/i, "");
     const url = new URL(
-      (tech ? (env.TECHMINE_API_URL || "https://www.techmine.online/api/v1/messages") : env.THIRD_PARTY_API_URL)!,
+      (tech
+        ? env.TECHMINE_API_URL || "https://www.techmine.online/api/v1/messages"
+        : env.THIRD_PARTY_API_URL)!,
     );
     if (
       !key ||
@@ -50,14 +54,19 @@ async function post(
         : JSON.stringify(payload),
     });
     const data = await response.json().catch(() => null);
+    const receipt = data?.data ?? data;
     const status = response.status;
     const sent = tech
       ? (status === 201 || (!otp && status === 200)) &&
-        ["sent", "delivered", "read"].includes(data?.data?.status) &&
-        !!data.data.message_id &&
+        !data?.error &&
+        data?.success !== false &&
+        ["sent", "delivered", "read"].includes(
+          receipt?.status?.toLowerCase?.(),
+        ) &&
+        !!receipt.message_id &&
         (!otp ||
           ["message_id", "whatsapp_message_id", "conversation_id"].every(
-            (k) => data.data[k] != null,
+            (k) => receipt[k] != null,
           ))
       : ultra
         ? String(data?.sent) === "true"
@@ -65,8 +74,30 @@ async function post(
           ? data?.result === true
           : data && data.success !== false && !data.error;
     if (response.ok && sent)
-      return { success: true, data: data.data ?? data.id ?? null };
-    console.warn("WhatsApp rejected request", provider, status);
+      return {
+        success: true,
+        data: tech ? receipt : (data.data ?? data.id ?? null),
+      };
+    const reason = String(
+      data?.error?.message ?? data?.message ?? data?.error ?? "",
+    );
+    const category = /allowlist|whitelist|ip address/i.test(reason)
+      ? "ip-policy"
+      : /scope|permission/i.test(reason)
+        ? "permission"
+        : /template/i.test(reason)
+          ? "template"
+          : /credit|balance|billing/i.test(reason)
+            ? "billing"
+            : data
+              ? "provider"
+              : "non-json";
+    console.warn("WhatsApp rejected request", {
+      provider,
+      status,
+      category,
+      region: env.VERCEL_REGION,
+    });
     if (status === 429) {
       const value = response.headers.get("retry-after") || "60";
       const retry = Math.max(
@@ -90,7 +121,17 @@ async function post(
           ? "Message rejected. Check your details or contact support."
           : status === 401
             ? "Messaging is unavailable. Contact support."
-            : "WhatsApp delivery could not be confirmed. Please try again.",
+            : status === 403
+              ? "WhatsApp access denied (403). Please contact support."
+              : status >= 500
+                ? "WhatsApp service unavailable (" +
+                  status +
+                  "). Please try later."
+                : response.ok
+                  ? "Message status is unclear. Please check WhatsApp before retrying."
+                  : "WhatsApp request rejected (" +
+                    status +
+                    "). Please contact support.",
     };
   } catch {
     console.error("WhatsApp connection failed", provider);
@@ -165,8 +206,8 @@ export function sendWelcome({ name, phone }: Lead) {
     name,
     type: "template",
     template: {
-      name: env.WELCOME_TEMPLATE ?? "hello_world",
-      language: env.WELCOME_LANGUAGE || "en_US",
+      name: env.WELCOME_TEMPLATE?.trim() || "hello_world",
+      language: env.WELCOME_LANGUAGE?.trim() || "en_US",
     },
   });
 }
@@ -209,4 +250,3 @@ export function sendWhatsAppNotification({ name, phone, address }: Lead) {
       });
   }
 }
-
